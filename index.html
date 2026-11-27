@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Giant Retailer Portal – Inbox & Notifications prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Overpass:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#005386; --navy-d:#014c97; --blue:#005db8; --blue-l:#e8f1fb; --ink:#333; --ink2:#555; --ink3:#888;
+  --line:#ddd; --bg:#f2f2f2; --red:#cc0000; --amber:#d97a00; --green:#009e35;
+  --yellow:#ffcc00; --topbar:#bcd5ed; --thead:#111; --cart:#06a744; --shadow:0 8px 28px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Open Sans",Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;font-size:14px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+a{color:var(--blue)}
+svg{width:18px;height:18px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header: copy of live portal */
+header.top{position:sticky;top:0;z-index:30;background:#fff;box-shadow:0 1px 0 var(--line)}
+.topbar{background:var(--topbar);color:var(--navy-d);font-size:12px}
+.topbar .in{max-width:1320px;margin:0 auto;padding:3px 20px;display:flex;justify-content:space-between}
+.hbar{background:var(--blue);color:#fff}
+.top-in{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:40px;padding:0 20px;height:56px;position:relative}
+.brand{display:flex;flex-direction:column;line-height:.9;font-family:Overpass,Arial,sans-serif;font-weight:800;font-style:italic;cursor:pointer;width:120px}
+.brand b{font-size:24px;letter-spacing:.5px}.brand small{font-size:10px;font-weight:700;align-self:center;margin-left:20px}
+.hsearch{flex:1;max-width:760px;display:flex;align-items:center;background:#fff;border-radius:4px;height:36px;padding:0 12px;color:#333}
+.hsearch input{border:0;outline:0;flex:1;font:inherit;font-size:15px}
+.hsearch svg{color:var(--blue)}
+.icons{display:flex;gap:6px;align-items:center;margin-left:auto}
+.ib{position:relative;background:none;border:0;color:#fff;height:40px;min-width:40px;border-radius:4px;display:flex;gap:6px;align-items:center;justify-content:center;padding:0 8px;font-size:13px;text-transform:uppercase}
+.ib:hover,.ib[aria-expanded=true]{background:rgba(255,255,255,.14)}
+.ib svg{width:20px;height:20px}
+.ib.dim{opacity:.6}
+.cartn{background:var(--cart);color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:700}
+.badge{position:absolute;top:2px;right:0;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--blue)}
+.badge[hidden]{display:none}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.badge.pop{animation:pop .45s}
+nav.main{max-width:1320px;margin:0 auto;display:flex;gap:2px;padding:0 10px;height:46px;align-items:stretch}
+nav.main a{color:var(--blue);text-decoration:none;padding:0 10px;font-weight:500;font-size:14px;letter-spacing:1.28px;text-transform:uppercase;display:flex;align-items:center}
+.ybar{background:var(--yellow);font-size:13px;text-align:center;padding:8px 20px}
+.ybar a{color:var(--navy);font-weight:700;cursor:pointer;text-decoration:underline}
+
+/* dropdowns (bell + retailer menu) */
+.dd{position:absolute;top:52px;background:#fff;color:var(--ink);border-radius:6px;box-shadow:var(--shadow);display:none;z-index:40;overflow:hidden}
+.dd.open{display:block}
+#panel{right:150px;width:380px;max-width:calc(100vw - 24px)}
+#rmenu{right:60px;width:230px;padding:6px 0}
+#rmenu a{display:flex;justify-content:space-between;align-items:center;padding:7px 16px;color:var(--ink);text-decoration:none;font-size:13.5px;cursor:pointer}
+#rmenu a:hover{background:var(--bg)}
+#rmenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.cnt{background:var(--red);color:#fff;border-radius:9px;font-size:11px;font-weight:700;padding:0 7px}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ph b{font-size:15px}
+.linkbtn{background:none;border:0;color:var(--blue);font-weight:600;font-size:13px;padding:4px 6px;border-radius:4px}
+.linkbtn:hover{background:var(--blue-l)}
+.plist{max-height:400px;overflow:auto}
+.pf{display:flex;justify-content:center;border-top:1px solid var(--line);padding:8px}
+
+/* message row: icon · title · time · dot (one line of preview) */
+.row{display:flex;gap:12px;padding:12px 16px;cursor:pointer;align-items:flex-start;border-bottom:1px solid #eee;border-left:3px solid transparent}
+.row:hover{background:#f7f7f7}
+.row.unread{border-left-color:var(--blue)}
+.row.sel{background:var(--blue-l)}
+.cat{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--bg);color:var(--ink2)}
+.cat svg{width:16px;height:16px}
+.rb{flex:1;min-width:0}
+.rt{display:flex;gap:8px;align-items:baseline}
+.rt .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread .t{font-weight:700}
+.time{font-size:12px;color:var(--ink3);white-space:nowrap}
+.rp{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;margin-top:4px;background:var(--amber);color:#fff;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:1px 6px;border-radius:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--blue);margin-top:7px;flex:none}
+.dot.off{visibility:hidden}
+.empty{padding:36px 20px;text-align:center;color:var(--ink2)}
+
+/* page */
+main{max-width:1320px;margin:0 auto;padding:20px}
+.view{display:none}.view.on{display:block}
+.btn{border:1px solid transparent;border-radius:4px;padding:6px 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:var(--blue);color:#fff}.btn.pri:hover{background:#004d99}
+.btn.ghost{background:#fff;color:var(--ink2);border-color:var(--line)}
+.hero{height:300px;background:radial-gradient(ellipse at 70% 60%,#3b4a44 0%,#1a1d1c 55%,#0d0d0d 100%);color:#fff;padding:28px;display:flex;flex-direction:column;justify-content:center}
+.hero small{text-transform:uppercase;letter-spacing:1.5px;font-weight:700;opacity:.8;font-size:11px}
+.hero h1{margin:4px 0 14px;font:700 44px/1 Overpass,Arial,sans-serif;text-transform:uppercase}
+.shop{background:linear-gradient(90deg,#1d1b8f,#2f86c9);color:#fff;font-weight:700;font-size:13px;letter-spacing:1.5px;padding:8px 18px;border:0;align-self:flex-start}
+.newsband{background:var(--bg);padding:26px 20px 34px;margin:30px -20px 0}
+.sectiontitle{font:700 28px Overpass,Arial,sans-serif;color:#555;text-align:center;text-transform:uppercase;margin:10px 0 20px}
+.newsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,300px));justify-content:center;gap:16px}
+.ncard{background:#fff;border:1px solid var(--line);border-radius:3px;padding:16px 14px;text-align:center;cursor:pointer;position:relative}
+.ncard:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.ncard h5{font:700 16px/1.15 Overpass,Arial,sans-serif;text-transform:uppercase;letter-spacing:1.2px;margin:0 0 6px}
+.ncard .nd{color:#777;font-size:12px;margin-bottom:8px}
+.ncard p{font-size:12px;color:#555;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.new{position:absolute;top:-1px;left:-1px;background:var(--green);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;text-transform:uppercase}
+
+/* inbox: list + reading pane */
+.ptitle{display:flex;align-items:center;gap:16px;margin:8px 0 14px}
+.ptitle h1{font-size:28.8px;color:#555;margin:0}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fbtn{background:#fff;border:1px solid var(--line);border-radius:4px;padding:5px 12px;font-size:13.5px;color:var(--ink)}
+.fbtn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.fbtn .n{font-weight:700;margin-left:4px}
+.inbox{display:grid;grid-template-columns:400px 1fr;border:1px solid var(--line);height:calc(100vh - 300px);min-height:480px}
+.lst{border-right:1px solid var(--line);overflow:auto}
+.det{overflow:auto;display:flex;flex-direction:column}
+.deth{padding:20px 26px 14px;border-bottom:1px solid var(--line)}
+.deth h2{margin:0 0 4px;font:700 21px/1.25 Overpass,Arial,sans-serif}
+.from{font-size:13px;color:var(--ink3)}
+.detb{padding:20px 26px;flex:1;max-width:760px}
+.detb p{margin:0 0 12px}
+.refline{display:flex;align-items:center;gap:12px;background:#fafafa;border:1px solid var(--line);padding:10px 14px;margin:4px 0 18px}
+.refline span{flex:1;font-weight:600}
+.msgs{display:flex;flex-direction:column;gap:12px}
+.msg{max-width:80%;border-radius:8px;padding:10px 13px;background:var(--bg)}
+.msg.me{align-self:flex-end;background:var(--blue-l)}
+.msg .who{font-size:12px;font-weight:700;margin-bottom:2px}
+.msg .who span{font-weight:400;color:var(--ink3);margin-left:6px}
+.att{display:flex;gap:8px;margin-top:8px}
+.thumb{width:96px;height:68px;border-radius:4px;background:linear-gradient(135deg,#cfd8e0,#9fb0bf);display:grid;place-items:center;color:#fff;font-size:10.5px;font-weight:700;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.composer{border-top:1px solid var(--line);padding:12px 26px 16px}
+.composer textarea{width:100%;border:1px solid var(--line);border-radius:4px;padding:9px 11px;font:inherit;min-height:60px;resize:vertical}
+.crow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.crow .sp{flex:1}
+.files{font-size:12.5px;color:var(--ink2)}
+.back{display:none}
+.sw{position:relative;display:inline-block;width:36px;height:20px}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#cbd2d9;border-radius:10px;transition:.15s}
+.sw span:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--blue)}
+.sw input:checked+span:before{transform:translateX(16px)}
+.sw input:focus-visible+span{outline:2px solid #9cc3ea}
+
+
+footer.ft{background:#0079c2;color:#fff;margin-top:40px}
+footer.ft .in{max-width:1320px;margin:0 auto;padding:26px 20px;display:grid;grid-template-columns:repeat(4,1fr);font-size:12.8px}
+footer.ft h6{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 10px;opacity:.85}
+footer.ft div div{margin-bottom:6px}
+footer.ft .bot{background:var(--navy);font-size:11.5px;padding:16px 20px}
+
+.toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:60}
+.toast{width:340px;background:#fff;border-radius:6px;box-shadow:var(--shadow);display:flex;gap:11px;padding:12px 14px;border-left:4px solid var(--blue);animation:tin .25s ease-out}
+.toast .tb{flex:1;min-width:0}.toast b{display:block;font-size:13.5px}
+.toast p{margin:2px 0 4px;font-size:12.5px;color:var(--ink2)}
+.toast .x{background:none;border:0;color:var(--ink3);align-self:flex-start;padding:0}
+@keyframes tin{from{transform:translateX(30px);opacity:0}}
+
+/* start screen */
+.intro{position:fixed;inset:0;background:rgba(10,25,40,.55);z-index:90;display:grid;place-items:center;padding:20px}
+.intro[hidden]{display:none}
+.ibox{background:#fff;max-width:560px;width:100%;border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+.ibox .ih{background:var(--blue);color:#fff;padding:20px 26px}
+.ibox .ih small{text-transform:uppercase;letter-spacing:1.5px;font-size:11px;font-weight:700;opacity:.85}
+.ibox .ih h2{margin:4px 0 0;font:700 26px/1.15 Overpass,Arial,sans-serif;text-transform:uppercase}
+.ibox .ib2{padding:20px 26px 24px}
+.ibox p{margin:0 0 14px;color:var(--ink2)}
+.ibox ol{margin:0 0 18px;padding:0;list-style:none;counter-reset:s}
+.ibox li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid #eee}
+.ibox li:before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.ibox .note{font-size:12px;color:var(--ink3);margin:12px 0 0}
+/* prototype chrome */
+.proto{position:fixed;left:16px;bottom:16px;z-index:70;font-size:12.5px}
+.proto>button{background:#1f2933;color:#fff;border:0;border-radius:20px;padding:9px 15px;font-weight:700;box-shadow:var(--shadow)}
+.pbox{position:absolute;bottom:46px;left:0;width:290px;background:#1f2933;color:#e4e7eb;border-radius:10px;padding:14px;box-shadow:var(--shadow);display:none}
+.pbox.open{display:block}
+.pbox h5{margin:10px 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:#9aa5b1}
+.pbox h5:first-child{margin-top:0}
+.pbox button{display:block;width:100%;text-align:left;background:#323f4b;color:#fff;border:0;border-radius:5px;padding:7px 10px;margin-bottom:5px;font-size:12.5px}
+.pbox button:hover{background:#3e4c59}
+.notes{position:fixed;right:0;top:0;bottom:0;width:440px;max-width:100vw;background:#fff;z-index:80;box-shadow:var(--shadow);transform:translateX(100%);transition:.2s;overflow:auto;padding:22px 26px}
+.notes.open{transform:none}
+.notes h2{margin:0;font-size:19px}
+.phase{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-top:14px}
+.phase.now{border-color:var(--blue);background:#f6faff}
+.phase h3{margin:0 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.phase .pill{font-size:10.5px;font-weight:700;text-transform:uppercase;background:var(--blue);color:#fff;border-radius:3px;padding:1px 6px}
+.phase ul{margin:0;padding-left:18px;color:var(--ink2)}.phase li{margin-bottom:4px}
+
+@media (max-width:900px){
+  nav.main{display:none}.hsearch{display:none}
+  .inbox{grid-template-columns:1fr;height:auto}
+  .inbox.detail .lst{display:none}.inbox:not(.detail) .det{display:none}
+  .back{display:inline-flex}.ptitle,.refline{flex-wrap:wrap}.refline span{flex-basis:100%}.topbar .in{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="topbar"><div class="in"><span>Friday, 27 November 2026 &nbsp;•&nbsp; WK. 48</span><span>Netherlands &nbsp;•&nbsp; Tom de Wit &nbsp;•&nbsp; Fietsplaza Utrecht</span></div></div>
+  <div class="hbar"><div class="top-in">
+    <div class="brand" data-go="home" role="link" tabindex="0"><b>GIANT</b><small>GROUP</small></div>
+    <label class="hsearch"><input placeholder="Search by frame number, name or item code.." aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></label>
+    <div class="icons">
+      <button class="ib dim" aria-label="Hide prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button>
+      <button class="ib" id="bell" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.4-1.8H9.6A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
+        <span class="badge" id="badge"></span>
+      </button>
+      <button class="ib" id="rbtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4.5"/><path d="M3 21c0-4.5 4-7.5 9-7.5s9 3 9 7.5z"/></svg>Retailer</button>
+      <button class="ib" aria-label="Cart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6L5.2 14A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2z"/></svg><span class="cartn">0</span></button>
+    </div>
+
+    <div class="dd" id="panel" role="dialog" aria-label="Notifications">
+      <div class="ph"><b>Messages</b><button class="linkbtn" id="markAll">Mark all as read</button></div>
+      <div class="plist" id="plist"></div>
+      <div class="pf"><button class="linkbtn" data-go="inbox">Open inbox →</button></div>
+    </div>
+
+    <div class="dd" id="rmenu" role="menu" aria-label="Retailer menu">
+      <a data-go="inbox" role="menuitem"><b>Inbox</b><span class="cnt" id="menuCnt"></span></a>
+      <hr>
+      <a role="menuitem">Account</a><a role="menuitem">Invoices</a><a role="menuitem">Invoice Lines</a><a role="menuitem">Account Statements</a>
+      <a role="menuitem">Balance</a><a role="menuitem">Sales statistics</a><a role="menuitem">Dealer stock</a><a role="menuitem">Consignments</a>
+      <hr><a role="menuitem">Change password</a><a role="menuitem">Log out</a>
+    </div>
+  </div></div>
+  <nav class="main" aria-label="Main">
+    <a href="#home">Bikes</a><a href="#home">Accessories</a><a href="#home">Service parts</a><a href="#home">Sale</a><a href="#home">Quick order</a>
+    <a href="#home">Backorders</a><a href="#home">Warranty</a><a href="#home">Webshop orders</a><a href="#home">Support</a>
+  </nav>
+  <div id="ybar"></div>
+</header>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<main>
+  <section class="view on" id="v-home">
+    <div class="hero"><small>Pre-season 2027</small><h1>The new Talon E+</h1><button class="shop">SHOP NOW</button></div>
+    <div class="newsband">
+      <div class="sectiontitle">News</div>
+      <div class="newsgrid" id="homeNews"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-inbox">
+    <div class="ptitle"><h1>Inbox</h1>
+    </div>
+    <div class="filters" id="filters" role="tablist"></div>
+    <div class="inbox" id="inboxEl">
+      <div class="lst" id="list"></div>
+      <div class="det" id="det"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="ft"><div class="in">
+  <div><h6>Features</h6><div>BackOrders</div><div>Market place</div><div>Webshop orders</div><div>Invoices</div><div>Warranty Claims</div></div>
+  <div><h6>Websites</h6><div>Giant Bicycles</div><div>Liv Cycling</div><div>CADEX</div><div>Momentum Biking</div></div>
+  <div><h6>Dealer support</h6><div>E-bike Service Platform</div><div>Giant Retail Academy</div></div><div></div></div>
+  <div class="bot">Prototype phase 1 · dealer experience only · ECOMHELP-1150 / ECOMHELP-1172 · not connected to Axapta or the CMS</div></footer>
+
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="ibox">
+    <div class="ih"><small>Prototype · phase 1</small><h2 id="introTitle">Dealer inbox</h2></div>
+    <div class="ib2">
+      <p>Giant can send messages to a dealer in the Retailer Portal: news, questions about warranty claims, and updates on webshop orders and backorders. The dealer sees them in one place and can reply.</p>
+      <ol>
+        <li><span><b>Click the bell</b> at the top right to see new messages.</span></li>
+        <li><span><b>Open the claim message</b> and reply with a text and a photo.</span></li>
+        <li><span><b>Open the backorder message</b> and use the button to go to the existing Backorders page.</span></li>
+      </ol>
+      <button class="btn pri" id="startDemo">Start</button>
+      <p class="note">Clickable prototype with made-up data. Not connected to Giant's systems. Use the <b>Demo</b> button at the bottom left to simulate new messages.</p>
+    </div>
+  </div>
+</div>
+
+<div class="proto">
+  <div class="pbox" id="pbox">
+    <h5>Simulate a new message</h5>
+    <button data-sim="warranty">Service desk asks a question on a claim</button>
+    <button data-sim="weborder">New webshop order</button>
+    <button data-sim="backorder">Backorder delivery week changed</button>
+    <button data-sim="news">News article published (CMS)</button>
+    <button data-sim="important">Important news (yellow bar)</button>
+    <h5>Views</h5>
+    <button data-go="home">Dealer · Home</button>
+    <button data-go="inbox">Dealer · Inbox</button>
+    <h5>Prototype</h5>
+    <button id="showIntro">Show the start screen again</button>
+    <button id="openNotes">Phasing: what is in phase 1, 2 and 3</button>
+    <button id="reset">Reset</button>
+  </div>
+  <button id="protoBtn" aria-expanded="false">▶ Demo</button>
+</div>
+
+<aside class="notes" id="notes" aria-label="Phasing">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Phasing</h2><button class="btn ghost" id="closeNotes">Close</button></div>
+  <div class="phase now"><h3>Phase 1 <span class="pill">this prototype</span></h3><ul>
+    <li>Bell with unread count + short list</li>
+    <li>Inbox in the Retailer menu: messages from Giant</li>
+    <li>News from the CMS (per country) appears in the inbox; important news also in the yellow bar</li>
+    <li>Reply + photo on warranty claims (back to Axapta)</li>
+    <li>Status messages on webshop orders and backorders, each links to the existing page</li>
+    <li>No e-mail: everything stays in the portal and app</li></ul></div>
+  <div class="phase"><h3>Phase 2</h3><ul>
+    <li>Act inside the inbox: confirm webshop order, accept new delivery week</li>
+    <li>Push notifications in the Retailer App</li>
+    <li>Read confirmation for safety notices</li></ul></div>
+  <div class="phase"><h3>Phase 3</h3><ul>
+    <li>Dealer starts a new conversation (choose a topic and the right desk)</li>
+    <li>Settings per category and channel</li>
+    <li>Option to discuss: e-mail for unread messages</li>
+    <li>Archive, search and filters on status</li></ul></div>
+  <h3 style="font-size:14px;margin:20px 0 6px">How we kept it simple</h3>
+  <ul style="padding-left:18px;color:var(--ink2);margin:0">
+    <li>The badge counts one thing: unread messages.</li>
+    <li>Each row: icon, title, one line of text, time. Blue dot = unread.</li>
+    <li>Orange label only where the dealer has to do something.</li>
+    <li>No new screens for orders and claims: the message links to the page the dealer already knows.</li>
+  </ul>
+</aside>
+
+<script>
+const IC={
+ news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9h4"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>',
+ warranty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 9 9 10 5-1 9-5 9-10V6z"/></svg>',
+ weborder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/></svg>',
+ backorder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="14" height="11"/><path d="M15 9h4l3 4v4h-7"/><circle cx="6" cy="18.5" r="1.8"/><circle cx="18" cy="18.5" r="1.8"/></svg>'
+};
+const CATS={news:'News',warranty:'Warranty',weborder:'Webshop orders',backorder:'Backorders'};
+const PAGE={warranty:'Warranty',weborder:'Webshop orders',backorder:'Backorders'};
+const MIN=6e4,HOUR=36e5,DAY=864e5;
+
+function seed(){const n=Date.now();return [
+ {id:'n1',cat:'news',important:true,unread:true,t:n-2*HOUR,from:'Giant Benelux',
+  title:'Safety notice: check fork steerer on 2025 TCR Advanced SL',text:'Check the steerer batch number before you deliver or service a 2025 TCR Advanced SL.',
+  body:['A limited batch of carbon fork steerers on 2025 TCR Advanced SL 0 and 1 has a production issue.','<b>What to do:</b> remove the top cap and check the batch number. Between <b>F25-0412</b> and <b>F25-0488</b>? Do not deliver or ride the bike, and register a warranty claim with reason code <b>SAF-25</b>. You get a new fork within 5 working days.']},
+ {id:'w1',cat:'warranty',unread:true,action:'Reply needed',t:n-38*MIN,from:'Giant Service Desk',
+  title:'Claim R-134187: please send a better photo',text:'Can you send a sharp photo of the crack, with the frame number visible?',ref:'R-134187 · Trance X E+ 2 (L)',
+  msgs:[{me:true,who:'Tom',t:n-5*DAY,text:'Customer reports a crack near the bottom bracket after 14 months. Photos attached.',att:['IMG_2231.jpg','IMG_2232.jpg']},
+        {who:'Lisa · Giant Service Desk',t:n-38*MIN,text:'Thanks Tom. The photos are too blurry. Can you send a sharp close-up of the crack, and one photo with the frame number visible?'}]},
+ {id:'o1',cat:'weborder',unread:true,action:'Confirm within 48 h',t:n-3*HOUR,from:'Giant webshop',
+  title:'New webshop order 26-14311C',text:'Talon E+ 29 2 (M), DS Pickup Order. Please confirm availability.',ref:'26-14311C · Talon E+ 29 2 (M)',
+  body:['A customer ordered a <b>Talon E+ 29 2 (M)</b> for pick-up in your store.','Confirm availability on the Webshop orders page within 48 hours.']},
+ {id:'b1',cat:'backorder',unread:true,t:n-5*HOUR,from:'Giant order desk',
+  title:'Delivery week changed: Defy Advanced 2 (M)',text:'Confirmed week moved from wk. 49 (2026) to wk. 3 (2027).',ref:'26-519442 · Defy Advanced 2 (M) · 2 pcs',
+  body:['The confirmed delivery week of your backorder moved from <b>wk. 49 (2026)</b> to <b>wk. 3 (2027)</b>.','Your bikes stay reserved. Want to cancel the line? Do this on the Backorders page.']},
+ {id:'n2',cat:'news',unread:false,t:n-20*HOUR,from:'Giant Benelux',title:'Pre-season 2027 order window opens 1 December',text:'Order before 15 December for week-10 delivery and an extra 3% discount.',
+  body:['The pre-season 2027 order window opens on <b>1 December</b>.','Order before 15 December for week-10 delivery and an extra 3% discount.']},
+ {id:'b2',cat:'backorder',unread:false,t:n-1.1*DAY,from:'Giant order desk',title:'3 backorder lines are shippable',text:'Escape 2 City Disc (M, L) and TCR Advanced 1 (S) ship this week.',ref:'26-516207 · 3 lines',
+  body:['These lines ship this week. You get the Track & Trace link as soon as they leave the warehouse.']},
+ {id:'w2',cat:'warranty',unread:false,t:n-2*DAY,from:'Giant Service Desk',title:'Claim R-133959 approved',text:'Credit note CN-55120 (€ 18.50) is on your next invoice.',ref:'R-133959 · Revolt 1 (M)',
+  body:['Your claim is approved. Credit note <b>CN-55120</b> (€ 18.50) is on your next invoice.']},
+ {id:'n3',cat:'news',unread:false,t:n-4*DAY,from:'Giant Benelux',title:'Liv Avail AR 2027 marketing toolkit',text:'Posters, social visuals and product videos are ready to download.',
+  body:['The toolkit is on the Support page: shop window posters, social visuals in 4 languages and two product videos.']}
+];}
+let items=seed(), S={view:'home',f:'all',sel:null,files:[]}, simN=0, lastU=null;
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago=t=>{const d=Date.now()-t;if(d<MIN)return'just now';if(d<HOUR)return Math.round(d/MIN)+' min';if(d<DAY)return Math.round(d/HOUR)+' h';if(d<2*DAY)return'yesterday';return Math.round(d/DAY)+' days'};
+const byDate=a=>[...a].sort((x,y)=>y.t-x.t);
+const unread=()=>items.filter(i=>i.unread).length;
+
+function row(i){
+ return `<div class="row ${i.unread?'unread':''} ${S.sel===i.id&&S.view==='inbox'?'sel':''}" data-open="${i.id}" tabindex="0" role="button">
+  <div class="cat">${IC[i.cat]}</div>
+  <div class="rb"><div class="rt"><span class="t">${esc(i.title)}</span><span class="time">${ago(i.t)}</span></div>
+   <div class="rp">${esc(i.text)}</div>${i.action?`<span class="tag">${esc(i.action)}</span>`:''}</div>
+  <span class="dot ${i.unread?'':'off'}"></span></div>`;
+}
+
+function renderHeader(){
+ const u=unread(),b=$('#badge');
+ b.hidden=!u;b.textContent=u>9?'9+':u;$('#bell').setAttribute('aria-label',`Messages, ${u} unread`);
+ if(lastU!==null&&u>lastU){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}lastU=u;
+ $('#menuCnt').textContent=u;$('#menuCnt').style.display=u?'':'none';
+ $('#plist').innerHTML=byDate(items).slice(0,5).map(row).join('')||'<div class="empty">No messages</div>';
+ const imp=byDate(items.filter(i=>i.important&&i.unread))[0];
+ $('#ybar').innerHTML=imp?`<div class="ybar">${esc(imp.title)} – <a data-open="${imp.id}">Read more</a></div>`:'';
+}
+function renderHome(){
+ $('#homeNews').innerHTML=byDate(items.filter(i=>i.cat==='news')).slice(0,4).map(i=>`<div class="ncard" data-open="${i.id}" tabindex="0" role="button">${i.unread?'<span class="new">New</span>':''}<h5>${esc(i.title)}</h5><div class="nd">${new Date(i.t).toLocaleDateString('en-GB')}</div><p>${esc(i.text)}</p></div>`).join('');
+}
+function renderInbox(){
+ const fs=[['all','All'],...Object.entries(CATS)];
+ $('#filters').innerHTML=fs.map(([k,l])=>{const n=items.filter(i=>i.unread&&(k==='all'||i.cat===k)).length;return `<button class="fbtn ${S.f===k?'on':''}" data-f="${k}" role="tab" aria-selected="${S.f===k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`}).join('');
+ const l=byDate(items.filter(i=>S.f==='all'||i.cat===S.f));
+ $('#list').innerHTML=l.map(row).join('')||'<div class="empty">No messages</div>';
+ const i=items.find(x=>x.id===S.sel),d=$('#det');
+ $('#inboxEl').classList.toggle('detail',!!i);
+ if(!i){d.innerHTML=`<div class="empty" style="margin:auto">Select a message</div>`;return}
+ let h=`<div class="deth"><button class="btn ghost back" data-back style="margin-bottom:10px">← Back</button><h2>${esc(i.title)}</h2><div class="from">${esc(i.from)} · ${ago(i.t)}</div></div><div class="detb">`;
+ if(i.ref)h+=`<div class="refline"><span>${esc(i.ref)}</span><button class="btn pri" data-goto="${i.id}">Open in ${PAGE[i.cat]} →</button></div>`;
+ if(i.msgs)h+=`<div class="msgs">${i.msgs.map(m=>`<div class="msg ${m.me?'me':''}"><div class="who">${esc(m.who)}<span>${ago(m.t)}</span></div>${esc(m.text)}${m.att?`<div class="att">${m.att.map(a=>`<div class="thumb">${a.url?`<img src="${a.url}" alt="${esc(a.name)}">`:esc(a.name||a)}</div>`).join('')}</div>`:''}</div>`).join('')}</div>`;
+ else h+=i.body.map(p=>`<p>${p}</p>`).join('');
+ h+='</div>';
+ if(i.msgs)h+=`<div class="composer"><textarea id="reply" aria-label="Reply" placeholder="Write a reply…"></textarea>
+  <div class="crow"><label class="btn ghost" style="cursor:pointer">📎 Add photo<input type="file" id="file" accept="image/*" multiple hidden></label><span class="files">${S.files.map(f=>esc(f.name)).join(', ')}</span><span class="sp"></span><button class="btn pri" data-send="${i.id}">Send</button></div></div>`;
+ d.innerHTML=h;if(i.msgs)d.scrollTop=d.scrollHeight;
+}
+function render(){renderHeader();renderHome();if(S.view==='inbox')renderInbox()}
+
+function go(v,f){S.view=v;if(f){S.f=f;S.sel=null}
+ $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));closeAll();
+ if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();scrollTo(0,0)}
+function open(id){const i=items.find(x=>x.id===id);i.unread=false;S.sel=id;S.files=[];if(S.view!=='inbox')go('inbox');else render()}
+
+function closeAll(){['panel','rmenu'].forEach(k=>$('#'+k).classList.remove('open'));$('#bell').setAttribute('aria-expanded','false');$('#rbtn').setAttribute('aria-expanded','false')}
+function toggle(btn,dd){return e=>{e.stopPropagation();const o=!$(dd).classList.contains('open');closeAll();$(dd).classList.toggle('open',o);$(btn).setAttribute('aria-expanded',o)}}
+$('#bell').onclick=toggle('#bell','#panel');$('#rbtn').onclick=toggle('#rbtn','#rmenu');
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeAll()});
+$('#markAll').onclick=e=>{e.stopPropagation();items.forEach(i=>i.unread=false);render()};
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-open],[data-go],[data-f],[data-goto],[data-send],[data-back],[data-sim]');if(!t)return;const d=t.dataset;
+ if(d.open)return open(d.open);
+ if(d.go){go(d.go);closeProto();return}
+ if(d.f){S.f=d.f;S.sel=null;return renderInbox()}
+ if(d.back!==undefined){S.sel=null;return renderInbox()}
+ if(d.goto){const i=items.find(x=>x.id===d.goto);if(i.cat!=='warranty')i.action=null;render();return toast({title:`Opens ${PAGE[i.cat]}`,text:`The existing ${PAGE[i.cat]} page with ${i.ref.split(' · ')[0]} expanded.`,cat:i.cat})}
+ if(d.send)return send(d.send);
+ if(d.sim){sim(d.sim);closeProto()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();if(!$('#intro').hidden)closeIntro();$('#notes').classList.remove('open')}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();e.target.click()}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='file'){S.files.push(...[...e.target.files].map(f=>({name:f.name,url:URL.createObjectURL(f)})));renderInbox()}
+});
+
+function send(id){
+ const i=items.find(x=>x.id===id),r=$('#reply'),txt=r.value.trim();
+ if(!txt&&!S.files.length)return r.focus();
+ i.msgs.push({me:true,who:'Tom',t:Date.now(),text:txt||'Photos attached',att:S.files.length?S.files:null});
+ S.files=[];i.action=null;i.t=Date.now();render();
+ setTimeout(()=>{i.msgs.push({who:'Lisa · Giant Service Desk',t:Date.now(),text:'Thanks, these are clear. We decide on the claim tomorrow.'});i.t=Date.now();
+  const viewing=S.view==='inbox'&&S.sel===i.id;if(!viewing)i.unread=true;render();
+  if(!viewing)toast({title:'Giant Service Desk replied',text:'Claim R-134187',cat:'warranty',id:i.id})},3500);
+}
+function toast({title,text,cat,id}){
+ const el=document.createElement('div');el.className='toast';el.setAttribute('role','status');
+ el.innerHTML=`<div class="cat">${IC[cat]}</div><div class="tb"><b>${esc(title)}</b><p>${esc(text)}</p>${id?`<button class="linkbtn" style="padding:0" data-open="${id}">View</button>`:''}</div><button class="x" aria-label="Dismiss">✕</button>`;
+ el.querySelector('.x').onclick=()=>el.remove();el.addEventListener('click',e=>{if(e.target.dataset.open)el.remove()});
+ $('#toasts').prepend(el);setTimeout(()=>el.remove(),6000);while($('#toasts').children.length>2)$('#toasts').lastChild.remove();
+}
+function sim(k){
+ const n=Date.now(),c=++simN;let i;
+ if(k==='warranty')i={id:'s'+c,cat:'warranty',unread:true,action:'Reply needed',t:n,from:'Giant Service Desk',title:'Claim R-134113: question about the battery',text:'Was the battery stored in an unheated room this winter?',ref:'R-134113 · EnergyPak 625',
+   msgs:[{who:'Ahmed · Giant Service Desk',t:n,text:'Hi Tom, was the battery stored in an unheated room this winter? A photo of the charger label would also help.'}]};
+ if(k==='weborder')i={id:'s'+c,cat:'weborder',unread:true,action:'Confirm within 48 h',t:n,from:'Giant webshop',title:`New webshop order 26-1432${c}C`,text:'Liv Rove 2 (S), Pickup Order. Please confirm availability.',ref:`26-1432${c}C · Liv Rove 2 (S)`,body:['A customer ordered a <b>Liv Rove 2 (S)</b> for pick-up in your store. Confirm availability within 48 hours.']};
+ if(k==='backorder')i={id:'s'+c,cat:'backorder',unread:true,t:n,from:'Giant order desk',title:'Delivery week changed: Explore E+ 1 GTS (L)',text:'Confirmed week moved from wk. 50 to wk. 52 (2026).',ref:'26-519611 · Explore E+ 1 GTS (L)',body:['The confirmed delivery week moved from <b>wk. 50</b> to <b>wk. 52 (2026)</b>. Your bike stays reserved.']};
+ if(k==='news')i={id:'s'+c,cat:'news',unread:true,t:n,from:'Giant Benelux',title:'Price list 2027 available',text:'The 2027 retailer price lists for Giant, Liv and CADEX are on the Support page.',body:['The 2027 retailer price lists for Giant, Liv and CADEX are on the Support page.']};
+ if(k==='important')i={id:'s'+c,cat:'news',important:true,unread:true,t:n,from:'Giant Benelux',title:'Stop sale: Vida E+ 2026 battery lock',text:'Do not sell or deliver Vida E+ 2026 until the battery lock is replaced.',body:['Do not sell or deliver a Vida E+ 2026 until the battery lock is replaced.','Replacement locks ship this week. Instructions follow on the Support page.']};
+ items.push(i);render();toast({title:i.title,text:i.text,cat:i.cat,id:i.id});
+}
+
+function closeProto(){$('#pbox').classList.remove('open');$('#protoBtn').setAttribute('aria-expanded','false');$('#protoBtn').textContent='▶ Demo'}
+$('#protoBtn').onclick=()=>{const o=$('#pbox').classList.toggle('open');$('#protoBtn').setAttribute('aria-expanded',o);$('#protoBtn').textContent=(o?'▼':'▶')+' Demo'};
+$('#openNotes').onclick=()=>{$('#notes').classList.add('open');closeProto()};
+function closeIntro(){$('#intro').hidden=true;$('#bell').focus()}
+$('#startDemo').onclick=closeIntro;
+$('#intro').addEventListener('click',e=>{if(e.target.id==='intro')closeIntro()});
+$('#showIntro').onclick=()=>{closeProto();$('#intro').hidden=false;$('#startDemo').focus()};
+$('#closeNotes').onclick=()=>$('#notes').classList.remove('open');
+$('#reset').onclick=()=>{items=seed();simN=0;S.sel=null;S.f='all';lastU=null;closeProto();go('home')};
+$('.brand').onclick=()=>go('home');
+$$('nav.main a').forEach(a=>a.onclick=e=>{e.preventDefault();go('home')});
+
+const h=location.hash.slice(1);go(['home','inbox'].includes(h)?h:'home');
+setInterval(render,6e4);
+if(location.hash==='#inbox')$('#intro').hidden=true; else $('#startDemo').focus();
+</script>
+</body>
+</html>
